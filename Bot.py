@@ -14,15 +14,43 @@ Give clear, direct answers without fluff.
 Adapt to the user's style and remember their preferences.
 """
 
-user_input = input("You: ")
+messages = [
+    {"role": "system", "content": personality}
+]
 
-response = client.chat.completions.create(
-    model=MODEL,
-    messages=[
-        {"role": "system", "content": personality},
-        {"role": "user", "content": user_input}
-    ]
-)
+while True:
+    try:
+        user_input = input("You: ")
 
-reply = response.choices[0].message.content
-print("Agent:", reply)
+        if not user_input.strip():
+            continue
+
+        if user_input.lower() in ["exit", "quit"]:
+            print("Agent: Shutting down.")
+            break
+
+        messages.append({"role": "user", "content": user_input})
+
+        response = client.chat.completions.create(
+            model=MODEL,
+            messages=messages
+        )
+
+        reply = response.choices[0].message.content
+
+        print("Agent:", reply)
+        
+        messages.append({"role": "assistant", "content": reply})
+
+    except KeyboardInterrupt:
+        print("\nAgent: Session interrupted. Exiting cleanly.")
+        break
+
+    except Exception as e:
+        print(f"Agent Error: {e}")
+        if messages and messages[-1]["role"] == "user":
+            messages.pop()
+
+
+
+   
