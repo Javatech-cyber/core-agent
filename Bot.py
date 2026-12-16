@@ -1,10 +1,13 @@
 import os
+import json
 from groq import Groq
 from dotenv import load_dotenv
 
 load_dotenv()
 api_key = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=api_key)
+
+MEMORY_FILE =("memory.json")
 
 MODEL = "openai/gpt-oss-120b"
 
@@ -14,6 +17,17 @@ Give clear, direct answers without fluff.
 Adapt to the user's style and remember their preferences.
 """
 
+
+def load_memory():
+    if os.path.exists(MEMORY_FILE):
+        with open(MEMORY_FILE, "r") as f:
+            return json.load(f)
+    return []
+def save_memory(messages):
+    with open(MEMORY_FILE, "w") as f:
+        json.dump(messages, f, indent=4)  
+
+        
 messages = [
     {"role": "system", "content": personality}
 ]
@@ -39,7 +53,7 @@ while True:
         reply = response.choices[0].message.content
 
         print("Agent:", reply)
-        
+
         messages.append({"role": "assistant", "content": reply})
 
     except KeyboardInterrupt:
