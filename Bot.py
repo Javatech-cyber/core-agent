@@ -1,32 +1,28 @@
+import logging
+
+logging.basicConfig(
+    filename="agent.log",
+    level=logging.ERROR,
+    format="%(asctime)s - %(levelname)s - %(message)s")
+
 import os
-import json
 from groq import Groq
 from dotenv import load_dotenv
+from memory import load_memory, save_memory
 
 load_dotenv()
 api_key = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=api_key)
 
-MEMORY_FILE = "memory.json"
+
 MODEL = "openai/gpt-oss-120b"
 
-personality = """
-You are Prototype No. 1, a sharp, intelligent personal assistant.
-Give clear, direct answers without fluff.
-Adapt to the user's style and remember their preferences.
-"""
+with open("prompt.txt", "r") as f:
+    personality = f.read()
 
-def load_memory():
-    if os.path.exists(MEMORY_FILE):
-        with open(MEMORY_FILE, "r") as f:
-            return json.load(f)
-    return [{"role": "system", "content": personality}]
+messages = load_memory(personality)
 
-def save_memory(messages):
-    with open(MEMORY_FILE, "w") as f:
-        json.dump(messages, f, indent=4)
 
-messages = load_memory()
 
 while True:
     try:
