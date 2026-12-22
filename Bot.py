@@ -9,11 +9,11 @@ import os
 from groq import Groq
 from dotenv import load_dotenv
 from memory import load_memory, save_memory
+from tools import get_current_time, TOOLS_SCHEMA
 
 load_dotenv()
 api_key = os.getenv("GROQ_API_KEY")
 client = Groq(api_key=api_key)
-
 
 MODEL = "openai/gpt-oss-120b"
 
@@ -21,8 +21,6 @@ with open("prompt.txt", "r") as f:
     personality = f.read()
 
 messages = load_memory(personality)
-
-
 
 while True:
     try:
@@ -39,10 +37,35 @@ while True:
 
         response = client.chat.completions.create(
             model=MODEL,
-            messages=messages
+            messages=messages,
+            tools=TOOLS_SCHEMA,
+            tool_choice="auto"
         )
 
-        reply = response.choices[0].message.content
+        response_message = response.choices[0].message
+
+        if response_message.tool_calls:
+            messages.append(response_message.model_dump(exclude_none=True))
+
+            for tool_call in response_message.tool_calls:
+                if tool_call.function.name == "get_current_time":
+                    result = get_current_time()
+
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "name": "get_current_time",
+                        "content": result
+                    })
+
+            second_response = client.chat.completions.create(
+                model=MODEL,
+                messages=messages
+            )
+            reply = second_response.choices[0].message.content
+        else:
+            reply = response_message.content
+
         print("Agent:", reply)
 
         messages.append({"role": "assistant", "content": reply})
