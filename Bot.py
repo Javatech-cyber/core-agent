@@ -6,10 +6,11 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s")
 
 import os
+import json
 from groq import Groq
 from dotenv import load_dotenv
 from memory import load_memory, save_memory
-from tools import get_current_time, TOOLS_SCHEMA
+from tools import get_current_time, save_note, write_file, read_file, TOOLS_SCHEMA
 
 load_dotenv()
 api_key = os.getenv("GROQ_API_KEY")
@@ -51,12 +52,27 @@ while True:
                 if tool_call.function.name == "get_current_time":
                     result = get_current_time()
 
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "name": "get_current_time",
-                        "content": result
-                    })
+                elif tool_call.function.name == "save_note":
+                    args = json.loads(tool_call.function.arguments)
+                    result = save_note(args["note"])
+
+                elif tool_call.function.name == "write_file":
+                    args = json.loads(tool_call.function.arguments)
+                    result = write_file(args["filename"], args["content"])
+
+                elif tool_call.function.name == "read_file":
+                    args = json.loads(tool_call.function.arguments)
+                    result = read_file(args["filename"])
+
+                else:
+                    result = f"Unknown tool: {tool_call.function.name}"
+
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "name": tool_call.function.name,
+                    "content": result
+                })
 
             second_response = client.chat.completions.create(
                 model=MODEL,

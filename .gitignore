@@ -2,3 +2,7 @@
 .venv/
 memory.json
 *.log
+__pycache__/
+.vscode/
+notes.txt
+workspace/
